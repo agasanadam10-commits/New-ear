@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0a1628" />
+  <title>До Нового года</title>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-bg-strong: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.45);
+      --text-primary: rgba(255, 255, 255, 0.95);
+      --text-secondary: rgba(255, 255, 255, 0.65);
+      --accent: #7dd3fc;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      --radius: 32px;
+      --radius-sm: 20px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      color: var(--text-primary);
+      background: #0a1628;
+    }
+
+    /* ===== Background gradient + aurora ===== */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(120, 80, 200, 0.35) 0%, transparent 50%),
+        radial-gradient(ellipse 70% 50% at 80% 20%, rgba(40, 120, 180, 0.3) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 40% at 50% 80%, rgba(180, 60, 120, 0.25) 0%, transparent 50%),
+        radial-gradient(ellipse 50% 30% at 10% 70%, rgba(60, 180, 160, 0.2) 0%, transparent 50%),
+        linear-gradient(160deg, #0a1628 0%, #12203a 40%, #1a0a28 100%);
+      animation: auroraShift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraShift {
+      0% { filter: hue-rotate(0deg) brightness(1); }
+      50% { filter: hue-rotate(15deg) brightness(1.05); }
+      100% { filter: hue-rotate(-10deg) brightness(0.95); }
+    }
+
+    /* Soft bokeh lights */
+    .bokeh {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bokeh span {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.25) 0%, transparent 70%);
+      filter: blur(40px);
+      animation: bokehFloat 12s ease-in-out infinite;
+    }
+
+    .bokeh span:nth-child(1) { width: 280px; height: 280px; top: 8%; left: 12%; animation-delay: 0s; }
+    .bokeh span:nth-child(2) { width: 180px; height: 180px; top: 55%; left: 75%; animation-delay: -3s; background: radial-gradient(circle, rgba(125,211,252,0.2) 0%, transparent 70%); }
+    .bokeh span:nth-child(3) { width: 220px; height: 220px; top: 70%; left: 20%; animation-delay: -6s; background: radial-gradient(circle, rgba(216,180,254,0.18) 0%, transparent 70%); }
+    .bokeh span:nth-child(4) { width: 150px; height: 150px; top: 25%; left: 60%; animation-delay: -2s; }
+    .bokeh span:nth-child(5) { width: 200px; height: 200px; top: 40%; left: 40%; animation-delay: -8s; background: radial-gradient(circle, rgba(94,234,212,0.15) 0%, transparent 70%); }
+
+    @keyframes bokehFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.6; }
+      33% { transform: translate(30px, -20px) scale(1.1); opacity: 0.8; }
+      66% { transform: translate(-20px, 15px) scale(0.95); opacity: 0.5; }
+    }
+
+    /* ===== Canvas snow ===== */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ===== Main layout ===== */
+    .app {
+      position: relative;
+      z-index: 10;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      transition: opacity 0.4s ease;
+    }
+
+    .app.fullscreen-mode .menu-btn,
+    .app.fullscreen-mode .controls,
+    .app.fullscreen-mode .city-label {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    /* ===== Glass utilities ===== */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(25px) saturate(180%);
+      -webkit-backdrop-filter: blur(25px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        var(--shadow),
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 rgba(0,0,0,0.1);
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(30px) saturate(200%);
+      -webkit-backdrop-filter: blur(30px) saturate(200%);
+    }
+
+    /* ===== Menu button ===== */
+    .menu-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+      border: none;
+      color: var(--text-primary);
+      font-size: 22px;
+      letter-spacing: 2px;
+      user-select: none;
+    }
+
+    .menu-btn:hover { transform: scale(1.08); }
+    .menu-btn:active { transform: scale(0.95); }
+
+    /* ===== Dropdown menu ===== */
+    .menu-popover {
+      position: fixed;
+      top: 76px;
+      right: 20px;
+      z-index: 110;
+      width: 280px;
+      max-height: min(70vh, 520px);
+      overflow-y: auto;
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-12px) scale(0.96);
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+
+    .menu-popover.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .menu-section {
+      padding: 8px 12px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background 0.15s;
+      user-select: none;
+    }
+
+    .menu-item:hover { background: rgba(255,255,255,0.1); }
+    .menu-item.active { background: rgba(125, 211, 252, 0.18); color: var(--accent); }
+
+    .menu-item .check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .menu-item.active .check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0a1628;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+      margin: 6px 8px;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      width: 46px;
+      height: 28px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.15);
+      position: relative;
+      transition: background 0.25s;
+      flex-shrink: 0;
+    }
+
+    .toggle.on { background: #34c759; }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .toggle.on::after { transform: translateX(18px); }
+
+    /* ===== Main card ===== */
+    .main-card {
+      width: min(520px, 100%);
+      border-radius: var(--radius);
+      padding: 36px 28px 28px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title {
+      font-size: clamp(15px, 3.5vw, 18px);
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+      margin-bottom: 6px;
+    }
+
+    .city-label {
+      font-size: clamp(13px, 3vw, 15px);
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 28px;
+      opacity: 0.9;
+    }
+
+    /* ===== Countdown blocks ===== */
+    .countdown {
+      display: flex;
+      justify-content: center;
+      gap: clamp(8px, 2.5vw, 14px);
+      flex-wrap: wrap;
+    }
+
+    .unit {
+      flex: 1 1 0;
+      min-width: 70px;
+      max-width: 110px;
+      padding: 18px 8px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+
+    .unit-value {
+      font-size: clamp(32px, 9vw, 48px);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      transition: transform 0.15s ease;
+    }
+
+    .unit-value.tick {
+      transform: scale(1.06);
+    }
+
+    .unit-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Alternative display modes */
+    .alt-display {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-height: 120px;
+      justify-content: center;
+    }
+
+    .alt-display.visible { display: flex; }
+    .countdown.hidden { display: none; }
+
+    .alt-big {
+      font-size: clamp(36px, 12vw, 64px);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .alt-sub {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .progress-bar {
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #7dd3fc, #c084fc, #f9a8d4);
+      transition: width 0.8s ease;
+      box-shadow: 0 0 12px rgba(125, 211, 252, 0.5);
+    }
+
+    /* ===== Congrats mode ===== */
+    .congrats {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 0;
+    }
+
+    .congrats.visible { display: flex; }
+
+    .congrats-title {
+      font-size: clamp(28px, 8vw, 42px);
+      font-weight: 700;
+      background: linear-gradient(135deg, #fde68a, #f9a8d4, #a5b4fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em;
+    }
+
+    .congrats-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    /* ===== Controls (pills) ===== */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 28px;
+      width: min(520px, 100%);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      color: var(--text-primary);
+      transition: transform 0.2s, background 0.2s;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .pill:hover { transform: scale(1.04); }
+    .pill:active { transform: scale(0.96); }
+
+    .pill svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.85;
+    }
+
+    /* ===== Toast / prediction modal ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      width: min(360px, 100%);
+      border-radius: var(--radius);
+      padding: 32px 28px;
+      text-align: center;
+      transform: scale(0.92) translateY(16px);
+      transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .modal-text {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .modal-close {
+      display: inline-flex;
+      padding: 12px 28px;
+      border-radius: var(--radius-pill);
+      border: none;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: transform 0.2s;
+    }
+
+    .modal-close:hover { transform: scale(1.04); }
+
+    /* ===== Confetti canvas ===== */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: none;
+    }
+
+    #confettiCanvas.active { display: block; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 420px) {
+      .main-card { padding: 28px 16px 22px; }
+      .unit { min-width: 64px; padding: 14px 4px 12px; }
+      .controls { gap: 8px; }
+      .pill { padding: 11px 14px; font-size: 13px; }
+      .menu-popover { width: calc(100vw - 32px); right: 16px; }
+    }
+
+    @media (max-height: 600px) {
+      .main-card { padding: 24px 20px 18px; }
+      .title { margin-bottom: 4px; }
+      .city-label { margin-bottom: 16px; }
+      .controls { margin-top: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="bokeh">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <canvas id="snowCanvas"></canvas>
+  <canvas id="confettiCanvas"></canvas>
+
+  <button class="menu-btn glass" id="menuBtn" aria-label="Меню">•••</button>
+
+  <div class="menu-popover glass glass-strong" id="menuPopover">
+    <div class="menu-section">Часовой пояс</div>
+    <div id="tzList"></div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" id="toggleSnow">
+      <span>Снег</span>
+      <div class="toggle on" id="snowToggle"></div>
+    </div>
+    <div class="menu-item" id="toggleSound">
+      <span>Звук атмосферы</span>
+      <div class="toggle" id="soundToggle"></div>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <div class="main-card glass">
+      <div class="title">До Нового года осталось</div>
+      <div class="city-label" id="cityLabel">Москва</div>
+
+      <!-- Standard countdown -->
+      <div class="countdown" id="countdown">
+        <div class="unit">
+          <div class="unit-value" id="days">00</div>
+          <div class="unit-label">дней</div>
+        </div>
+        <div class="unit">
+          <div class="unit-value" id="hours">00</div>
+          <div class="unit-label">часов</div>
+        </div>
+        <div class="unit">
+          <div class="unit-value" id="minutes">00</div>
+          <div class="unit-label">минут</div>
+        </div>
+        <div class="unit">
+          <div class="unit-value" id="seconds">00</div>
+          <div class="unit-label">секунд</div>
+        </div>
+      </div>
+
+      <!-- Alternative displays -->
+      <div class="alt-display" id="altDisplay">
+        <div class="alt-big" id="altValue">—</div>
+        <div class="alt-sub" id="altSub"></div>
+        <div class="progress-wrap" id="progressWrap" style="display:none">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Congrats -->
+      <div class="congrats" id="congrats">
+        <div class="congrats-title">С Новым годом!</div>
+        <div class="congrats-sub">Пусть этот год будет волшебным ✨</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="pill glass" id="btnFullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        Полный экран
+      </button>
+      <button class="pill glass" id="btnMode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Режим отображения
+      </button>
+      <button class="pill glass" id="btnWish">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M5 19l1-3 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>
+        Предсказание
+      </button>
+    </div>
+  </div>
+
+  <!-- Wish modal -->
+  <div class="modal-overlay" id="wishModal">
+    <div class="modal glass glass-strong">
+      <div class="modal-icon">🥂</div>
+      <div class="modal-title">Новогоднее пожелание</div>
+      <div class="modal-text" id="wishText"></div>
+      <button class="modal-close glass" id="wishClose">Закрыть</button>
+    </div>
+  </div>
+
+  <script>
+    // ========== Timezones ==========
+    const TIMEZONES = [
+      { id: 'Europe/Kaliningrad', name: 'Калининград', offset: 'UTC+2' },
+      { id: 'Europe/Moscow', name: 'Москва / СПб', offset: 'UTC+3' },
+      { id: 'Europe/Kyiv', name: 'Киев', offset: 'UTC+2/+3' },
+      { id: 'Europe/Minsk', name: 'Минск', offset: 'UTC+3' },
+      { id: 'Europe/Samara', name: 'Самара', offset: 'UTC+4' },
+      { id: 'Asia/Yekaterinburg', name: 'Екатеринбург', offset: 'UTC+5' },
+      { id: 'Asia/Almaty', name: 'Алматы / Астана', offset: 'UTC+5' },
+      { id: 'Asia/Omsk', name: 'Омск', offset: 'UTC+6' },
+      { id: 'Asia/Krasnoyarsk', name: 'Красноярск / Новосибирск', offset: 'UTC+7' },
+      { id: 'Asia/Irkutsk', name: 'Иркутск', offset: 'UTC+8' },
+      { id: 'Asia/Yakutsk', name: 'Якутск', offset: 'UTC+9' },
+      { id: 'Asia/Vladivostok', name: 'Владивосток', offset: 'UTC+10' },
+      { id: 'Asia/Magadan', name: 'Магадан', offset: 'UTC+11' },
+      { id: 'Asia/Kamchatka', name: 'Камчатка', offset: 'UTC+12' },
+    ];
+
+    const WISHES = [
+      'Пусть Новый год принесёт тебе море счастья, океан любви и водопад удачи!',
+      'Желаю, чтобы все мечты сбывались так же легко, как падает снег!',
+      'Пусть в новом году каждый день будет наполнен теплом, радостью и волшебством!',
+      'Здоровья крепкого, успехов громких и любви настоящей — вот мой тост за тебя!',
+      'Пусть новый год будет ярче салюта и теплее камина!',
+      'Желаю, чтобы все «хочу» превратились в «есть», а все «когда-нибудь» — в «уже сегодня»!',
+      'Пусть удача стучится в твою дверь чаще, чем курьер с посылками!',
+      'Счастья столько, чтобы хватило на весь год и ещё осталось на подарок друзьям!',
+      'Пусть год будет лёгким, как снежинка, и ярким, как ёлочная гирлянда!',
+      'Желаю исполнения самых заветных желаний — даже тех, о которых ты молчишь!',
+      'Пусть в новом году улыбки будут искренними, а объятия — тёплыми!',
+      'Здоровья, гармонии и миллион поводов для радости в каждом месяце!',
+      'Пусть все дороги ведут к счастью, а все начинания — к успеху!',
+      'Желаю, чтобы этот год стал твоим лучшим приключением!',
+      'Пусть волшебство Нового года останется с тобой на все 365 дней!',
+      'Тост за тебя: за смелость мечтать, силу действовать и радость быть собой!',
+      'Пусть каждый рассвет приносит новые возможности, а каждый закат — спокойствие!',
+      'Желаю тепла в сердце, уюта в доме и любви во всём, что тебя окружает!',
+      'Пусть Новый год подарит тебе то, о чём ты даже не смел мечтать!',
+      'Здоровья, любви, достатка и бесконечного вдохновения в новом году!',
+    ];
+
+    // ========== State ==========
+    let currentTz = localStorage.getItem('ny_tz') || 'Europe/Moscow';
+    let snowEnabled = localStorage.getItem('ny_snow') !== '0';
+    let soundEnabled = localStorage.getItem('ny_sound') === '1';
+    let displayMode = parseInt(localStorage.getItem('ny_mode') || '0', 10); // 0-3
+    let isNewYear = false;
+    let confettiRunning = false;
+    let audioCtx = null;
+    let tickOsc = null;
+
+    // ========== DOM ==========
+    const $ = (id) => document.getElementById(id);
+    const menuBtn = $('menuBtn');
+    const menuPopover = $('menuPopover');
+    const tzList = $('tzList');
+    const cityLabel = $('cityLabel');
+    const countdownEl = $('countdown');
+    const altDisplay = $('altDisplay');
+    const altValue = $('altValue');
+    const altSub = $('altSub');
+    const progressWrap = $('progressWrap');
+    const progressFill = $('progressFill');
+    const congrats = $('congrats');
+    const app = $('app');
+    const snowToggle = $('snowToggle');
+    const soundToggle = $('soundToggle');
+    const wishModal = $('wishModal');
+    const wishText = $('wishText');
+
+    // ========== Build timezone list ==========
+    function buildTzList() {
+      tzList.innerHTML = '';
+      TIMEZONES.forEach(tz => {
+        const item = document.createElement('div');
+        item.className = 'menu-item' + (tz.id === currentTz ? ' active' : '');
+        item.innerHTML = `<span>${tz.name} <small style="opacity:0.5">${tz.offset}</small></span><div class="check">${tz.id === currentTz ? '✓' : ''}</div>`;
+        item.addEventListener('click', () => {
+          currentTz = tz.id;
+          localStorage.setItem('ny_tz', currentTz);
+          cityLabel.textContent = tz.name.split(' / ')[0];
+          buildTzList();
+          updateCountdown();
+        });
+        tzList.appendChild(item);
+      });
+    }
+
+    // ========== Get New Year date in timezone ==========
+    function getNewYearDate(tz) {
+      const now = new Date();
+      // Get current year in that timezone
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', second: 'numeric',
+        hour12: false
+      });
+      const parts = formatter.formatToParts(now);
+      const get = (type) => parseInt(parts.find(p => p.type === type).value, 10);
+      let year = get('year');
+      const month = get('month');
+      const day = get('day');
+      const hour = get('hour');
+
+      // If already past Jan 1 00:00 in this tz, target next year
+      // We check if we're still before next NY
+      // Better approach: construct target as Jan 1 of next year relative to tz
+
+      // Find what is "now" in tz, then compute ms until Jan 1 next year
+      const nowInTz = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+      // Actually more reliable: use binary search or offset calculation
+
+      // Simple & correct way with Intl:
+      // Create a date that represents Jan 1 00:00 in the target timezone
+      function getTimeInTz(year, month, day, hour, min, sec, tz) {
+        // Approximate then refine
+        const guess = new Date(Date.UTC(year, month - 1, day, hour, min, sec));
+        // Format this UTC time as if in tz to see the difference
+        const formatter = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false
+        });
+        // Iterate to find correct UTC
+        for (let i = 0; i < 5; i++) {
+          const parts = formatter.formatToParts(guess);
+          const g = (t) => parseInt(parts.find(p => p.type === t).value, 10);
+          const tzY = g('year'), tzM = g('month'), tzD = g('day');
+          const tzH = g('hour'), tzMin = g('minute'), tzS = g('second');
+          const desired = Date.UTC(year, month - 1, day, hour, min, sec);
+          const actual = Date.UTC(tzY, tzM - 1, tzD, tzH, tzMin, tzS);
+          const diff = desired - actual;
+          if (Math.abs(diff) < 1000) break;
+          guess.setTime(guess.getTime() + diff);
+        }
+        return guess;
+      }
+
+      // Determine target year
+      let targetYear = year;
+      // If current date in tz is already Jan 1 or later, and we want the NEXT new year
+      // Actually for countdown to "New Year" we always count to the upcoming Jan 1 00:00
+      const jan1ThisYear = getTimeInTz(year, 1, 1, 0, 0, 0, tz);
+      if (now >= jan1ThisYear) {
+        targetYear = year + 1;
+      }
+      return getTimeInTz(targetYear, 1, 1, 0, 0, 0, tz);
+    }
+
+    // Simpler reliable method using offset
+    function getMsUntilNewYear(tz) {
+      const now = Date.now();
+      // Get current local time components in the timezone
+      const dtf = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
+      const parts = dtf.formatToParts(new Date(now));
+      const map = {};
+      parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+      const y = +map.year, m = +map.month, d = +map.day;
+      const h = +map.hour, mi = +map.minute, s = +map.second;
+
+      // Seconds from start of day in that tz
+      const secOfDay = h * 3600 + mi * 60 + s;
+      // Day of year approximation
+      const startOfYear = new Date(Date.UTC(y, 0, 1));
+      // Better: compute days remaining in year
+      const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+      const daysInYear = isLeap ? 366 : 365;
+
+      // Get day of year via another formatter
+      const doyFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        month: 'numeric', day: 'numeric'
+      });
+      // Use sequential day calculation
+      const monthDays = [0, 31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      let dayOfYear = d;
+      for (let i = 1; i < m; i++) dayOfYear += monthDays[i];
+
+      const secRemainingInYear = (daysInYear - dayOfYear) * 86400 + (86400 - secOfDay);
+      // If we are on Jan 1 after 00:00, secRemainingInYear is almost a full year
+      // But if dayOfYear === 1 and secOfDay === 0, remaining is full next year? No:
+      // On Jan 1 00:00:01 → dayOfYear=1, secOfDay=1 → remaining = (365-1)*86400 + 86399 ≈ full year
+      // Correct for "until next Jan 1 00:00":
+      // If currently before or at Jan 1 00:00 of *next* year
+
+      // Clean approach:
+      // Target is always next Jan 1 00:00:00 in the timezone
+      let targetYear = y;
+      if (m > 1 || (m === 1 && d >= 1 && secOfDay > 0) || (m === 1 && d > 1)) {
+        // already past Jan 1 00:00 this year
+        if (m === 1 && d === 1 && secOfDay === 0) {
+          // exactly midnight — treat as arrived
+          return 0;
+        }
+        targetYear = y + 1;
+      } else if (m === 1 && d === 1 && secOfDay === 0) {
+        return 0;
+      }
+
+      // Now compute difference using a reference
+      // Create two dates: now, and a proxy for target
+      // Use the fact that we can get the UTC timestamp for a local time in tz via trial
+
+      // Final robust method:
+      const targetStr = `${targetYear}-01-01T00:00:00`;
+      // Find UTC time that, when formatted in tz, gives this
+      let lo = Date.UTC(targetYear - 1, 11, 31);
+      let hi = Date.UTC(targetYear, 0, 2);
+      for (let i = 0; i < 40; i++) {
+        const mid = Math.floor((lo + hi) / 2);
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: tz,
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false
+        }).format(new Date(mid));
+        // format like 2027-01-01, 00:00:00 or similar
+        const normalized = fmt.replace(', ', 'T');
+        if (normalized < targetStr) lo = mid + 1;
+        else if (normalized > targetStr) hi = mid - 1;
+        else return mid - now;
+      }
+      return Math.floor((lo + hi) / 2) - now;
+    }
+
+    // ========== Update countdown ==========
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function updateCountdown() {
+      const ms = getMsUntilNewYear(currentTz);
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+
+      if (totalSec <= 0) {
+        if (!isNewYear) {
+          isNewYear = true;
+          showCongrats();
+        }
+        return;
+      }
+      isNewYear = false;
+      congrats.classList.remove('visible');
+      countdownEl.classList.remove('hidden');
+      altDisplay.classList.remove('visible');
+
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+
+      // Mode handling
+      if (displayMode === 0) {
+        // Standard
+        countdownEl.classList.remove('hidden');
+        altDisplay.classList.remove('visible');
+        progressWrap.style.display = 'none';
+
+        const daysEl = $('days');
+        const hoursEl = $('hours');
+        const minutesEl = $('minutes');
+        const secondsEl = $('seconds');
+
+        if (daysEl.textContent !== pad(d)) { daysEl.textContent = pad(d); pulse(daysEl); }
+        if (hoursEl.textContent !== pad(h)) { hoursEl.textContent = pad(h); pulse(hoursEl); }
+        if (minutesEl.textContent !== pad(m)) { minutesEl.textContent = pad(m); pulse(minutesEl); }
+        secondsEl.textContent = pad(s);
+        pulse(secondsEl);
+      } else {
+        countdownEl.classList.add('hidden');
+        altDisplay.classList.add('visible');
+
+        if (displayMode === 1) {
+          // Days with fraction
+          const daysFrac = (totalSec / 86400).toFixed(2);
+          altValue.textContent = daysFrac;
+          altSub.textContent = 'дней';
+          progressWrap.style.display = 'none';
+        } else if (displayMode === 2) {
+          // Total hours / minutes / seconds — cycle every few seconds or show total seconds large
+          // We'll show total remaining seconds as primary, with hours below
+          const totalHours = (totalSec / 3600).toFixed(1);
+          altValue.textContent = totalSec.toLocaleString('ru-RU');
+          altSub.textContent = `секунд · ${totalHours} часов`;
+          progressWrap.style.display = 'none';
+        } else if (displayMode === 3) {
+          // Year progress
+          const now = new Date();
+          const dtf = new Intl.DateTimeFormat('en-CA', {
+            timeZone: currentTz,
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+          });
+          const parts = dtf.formatToParts(now);
+          const map = {};
+          parts.forEach(p => { if (p.type !== 'literal') map[p.type] = +p.value; });
+          const y = map.year;
+          const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+          const daysInYear = isLeap ? 366 : 365;
+          // day of year
+          const monthDays = [0, 31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+          let doy = map.day;
+          for (let i = 1; i < map.month; i++) doy += monthDays[i];
+          const secOfDay = map.hour * 3600 + map.minute * 60 + map.second;
+          const totalSecYear = daysInYear * 86400;
+          const passed = (doy - 1) * 86400 + secOfDay;
+          const pct = (passed / totalSecYear * 100).toFixed(4);
+          altValue.textContent = pct + '%';
+          altSub.textContent = 'года уже прошло';
+          progressWrap.style.display = 'block';
+          progressFill.style.width = pct + '%';
+        }
+      }
+
+      if (soundEnabled && s !== updateCountdown._lastS) {
+        playTick();
+      }
+      updateCountdown._lastS = s;
+    }
+
+    function pulse(el) {
+      el.classList.remove('tick');
+      void el.offsetWidth;
+      el.classList.add('tick');
+    }
+
+    function showCongrats() {
+      countdownEl.classList.add('hidden');
+      altDisplay.classList.remove('visible');
+      congrats.classList.add('visible');
+      startConfetti();
+    }
+
+    // ========== Menu ==========
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuPopover.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menuPopover.contains(e.target) && e.target !== menuBtn) {
+        menuPopover.classList.remove('open');
+      }
+    });
+
+    // Snow toggle
+    snowToggle.classList.toggle('on', snowEnabled);
+    $('toggleSnow').addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      snowToggle.classList.toggle('on', snowEnabled);
+      localStorage.setItem('ny_snow', snowEnabled ? '1' : '0');
+      if (!snowEnabled) clearSnow();
+    });
+
+    // Sound toggle
+    soundToggle.classList.toggle('on', soundEnabled);
+    $('toggleSound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.classList.toggle('on', soundEnabled);
+      localStorage.setItem('ny_sound', soundEnabled ? '1' : '0');
+      if (soundEnabled && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    });
+
+    // ========== Display mode ==========
+    const modeLabels = ['Стандарт', 'Дни', 'Секунды', 'Прогресс'];
+    $('btnMode').addEventListener('click', () => {
+      displayMode = (displayMode + 1) % 4;
+      localStorage.setItem('ny_mode', String(displayMode));
+      updateCountdown();
+    });
+
+    // ========== Fullscreen ==========
+    $('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.() ||
+        document.documentElement.webkitRequestFullscreen?.();
+        app.classList.add('fullscreen-mode');
+      } else {
+        document.exitFullscreen?.() || document.webkitExitFullscreen?.();
+        app.classList.remove('fullscreen-mode');
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) app.classList.remove('fullscreen-mode');
+    });
+
+    // ========== Wish ==========
+    $('btnWish').addEventListener('click', () => {
+      const wish = WISHES[Math.floor(Math.random() * WISHES.length)];
+      wishText.textContent = wish;
+      wishModal.classList.add('open');
+    });
+
+    $('wishClose').addEventListener('click', () => wishModal.classList.remove('open'));
+    wishModal.addEventListener('click', (e) => {
+      if (e.target === wishModal) wishModal.classList.remove('open');
+    });
+
+    // ========== Sound ==========
+    function playTick() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = 1200;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    // ========== Snow ==========
+    const snowCanvas = $('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let flakes = [];
+    let snowW, snowH;
+
+    function resizeSnow() {
+      snowW = snowCanvas.width = window.innerWidth;
+      snowH = snowCanvas.height = window.innerHeight;
+    }
+
+    function createFlake() {
+      return {
+        x: Math.random() * snowW,
+        y: Math.random() * snowH - snowH,
+        r: Math.random() * 3 + 1,
+        speed: Math.random() * 1.2 + 0.4,
+        swing: Math.random() * 0.03 + 0.01,
+        swingOffset: Math.random() * Math.PI * 2,
+        opacity: Math.random() * 0.5 + 0.3
+      };
+    }
+
+    function initSnow() {
+      resizeSnow();
+      flakes = [];
+      const count = Math.min(120, Math.floor(snowW * snowH / 8000));
+      for (let i = 0; i < count; i++) flakes.push(createFlake());
+    }
+
+    function clearSnow() {
+      snowCtx.clearRect(0, 0, snowW, snowH);
+    }
+
+    function drawSnow() {
+      if (!snowEnabled) {
+        requestAnimationFrame(drawSnow);
+        return;
+      }
+      snowCtx.clearRect(0, 0, snowW, snowH);
+      const t = Date.now() / 1000;
+      flakes.forEach(f => {
+        f.y += f.speed;
+        f.x += Math.sin(t * f.swing + f.swingOffset) * 0.6;
+        if (f.y > snowH + 10) {
+          f.y = -10;
+          f.x = Math.random() * snowW;
+        }
+        if (f.x > snowW + 10) f.x = -10;
+        if (f.x < -10) f.x = snowW + 10;
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255,255,255,${f.opacity})`;
+        snowCtx.fill();
+      });
+      requestAnimationFrame(drawSnow);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeSnow();
+      if (flakes.length === 0) initSnow();
+    });
+
+    // ========== Confetti ==========
+    const confettiCanvas = $('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function startConfetti() {
+      if (confettiRunning) return;
+      confettiRunning = true;
+      confettiCanvas.classList.add('active');
+      resizeConfetti();
+      confettiPieces = [];
+      const colors = ['#f9a8d4', '#a5b4fc', '#7dd3fc', '#fde68a', '#86efac', '#fca5a5', '#c4b5fd'];
+      for (let i = 0; i < 150; i++) {
+        confettiPieces.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          w: Math.random() * 8 + 4,
+          h: Math.random() * 6 + 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          speed: Math.random() * 3 + 1.5,
+          rot: Math.random() * 360,
+          rotSpeed: Math.random() * 6 - 3,
+          swing: Math.random() * 2 - 1
+        });
+      }
+      drawConfetti();
+    }
+
+    function drawConfetti() {
+      if (!confettiRunning) return;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+      confettiPieces.forEach(p => {
+        p.y += p.speed;
+        p.x += p.swing * 0.5;
+        p.rot += p.rotSpeed;
+        if (p.y < confettiCanvas.height + 20) alive = true;
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rot * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      });
+      if (alive) {
+        requestAnimationFrame(drawConfetti);
+      } else {
+        // Respawn for continuous celebration during first hours
+        confettiPieces.forEach(p => {
+          p.y = -20 - Math.random() * 100;
+          p.x = Math.random() * confettiCanvas.width;
+        });
+        requestAnimationFrame(drawConfetti);
+      }
+    }
+
+    window.addEventListener('resize', resizeConfetti);
+
+    // ========== Init ==========
+    buildTzList();
+    const tzObj = TIMEZONES.find(t => t.id === currentTz) || TIMEZONES[1];
+    cityLabel.textContent = tzObj.name.split(' / ')[0];
+    initSnow();
+    drawSnow();
+    updateCountdown();
+    setInterval(updateCountdown, 250);
+  </script>
+</body>
+</html>
